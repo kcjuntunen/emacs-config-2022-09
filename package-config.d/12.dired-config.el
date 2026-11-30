@@ -11,7 +11,8 @@
 					(lambda ()
 						(dired-hide-details-mode)
 						;; (hl-line-mode 1)
-						(text-scale-decrease 1)
+						(when (display-graphic-p)
+							(text-scale-decrease 1))
 						(if (not (or (string-equal (buffer-name) "workarea")
 										(string-equal (buffer-name) "fastrack")))
 								t
@@ -132,5 +133,19 @@
 				(setf (alist-get re dired-compress-files-alist nil nil #'equal) pack)
 				(setf (alist-get re dired-compress-file-suffixes nil nil #'equal)
 							(list "" unpack))))))
+
+(use-package nerd-icons
+  :ensure t)
+
+(use-package nerd-icons-dired
+  :vc (:url "https://github.com/rainstormstudio/nerd-icons-dired" :rev :newest)
+  :ensure t
+  :config
+  (add-hook 'dired-mode-hook
+	    (lambda ()
+	      (when (display-graphic-p)
+		(nerd-icons-dired-mode 1))))
+  :config
+  (setq nerd-icons-font-family "Monaspace Radon NF Medium"))
 
 (provide 'dired-config)
