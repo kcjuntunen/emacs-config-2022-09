@@ -317,10 +317,12 @@ WHERE ra.RequestNbr='%s' ORDER BY ra.ResourceKey, ra.AllocationDateTime"
 									" %BillableHours(Billable Hours) %clocksum(Actual)\n"
 									":TypeKey: 2\n"
 									":END:\n\n"
-									(format "#+name: %s\n" table-id)
+						(format "#+name: %s\n" table-id)
+						      "#+HTML: <details><summary>Show table</summary>\n"
 									"#+begin: columnview :skip-empty-rows t\n"
 									(format "#+caption: Phase %s - %s\n" phase-nbr phase-description)
-									"#+end:\n")
+						      "#+end:\n"
+						      "#+HTML: </details>\n")
 					(york--insert-totals table-id 4 rate)
 					;; Its tasks.
 					(dolist (task (seq-filter (lambda (row)
