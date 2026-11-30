@@ -318,7 +318,7 @@ WHERE ra.RequestNbr='%s' ORDER BY ra.ResourceKey, ra.AllocationDateTime"
 									":TypeKey: 2\n"
 									":END:\n\n"
 						(format "#+name: %s\n" table-id)
-						      "#+HTML: <details><summary>Show table</summary>\n"
+						      "#+HTML: <details><summary>York Format Project Plan</summary>\n"
 									"#+begin: columnview :skip-empty-rows t\n"
 									(format "#+caption: Phase %s - %s\n" phase-nbr phase-description)
 						      "#+end:\n"
