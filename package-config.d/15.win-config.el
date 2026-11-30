@@ -86,6 +86,17 @@
   (setq-local my-minibuffer-font-remap-cookie
               (face-remap-add-relative 'default 'my-minibuffer-default)))
 
+(use-package sparkweather
+	:vc (:url "https://github.com/aglet/sparkweather" :rev :newest)
+	:ensure t
+	:after calendar
+	:config
+	(setq
+		sparkweather-temperature-unit 'fahrenheit
+		sparkweather-time-windows
+		'(("Lunch" 12 13)
+			 ("Commute" 16 17))))
+
 (add-hook 'minibuffer-mode-hook #'my-minibuffer-set-font)
 
 (provide 'win-config)
