@@ -146,6 +146,6 @@
 	      (when (display-graphic-p)
 		(nerd-icons-dired-mode 1))))
   :config
-  (setq nerd-icons-font-family "Monaspace Radon NF Medium"))
+  (setq nerd-icons-font-family "JetBrainsMono Nerd Font"))
 
 (provide 'dired-config)
