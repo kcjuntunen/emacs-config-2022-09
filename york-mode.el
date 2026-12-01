@@ -297,10 +297,12 @@ WHERE ra.RequestNbr='%s' ORDER BY ra.ResourceKey, ra.AllocationDateTime"
 							" %dateCompleted %Responsible %status(Status/Notes)"
 							" %BillableHours(Hours) %clocksum(Actual)\n"
 							":END:\n\n"
+							"#+HTML: <details><summary>York Format Project Plan</summary>\n"
 							(format "#+name: %s\n" table-id)
 							"#+begin: columnview :maxlevel 3\n"
 							"#+caption: York Format Project Plan /(not for human consumption)/\n"
-							"#+end:\n")
+							"#+end:\n"
+							"#+HTML: </details>")
 			(york--insert-totals table-id 8 rate)
 			(dolist (phase phases)
 				(let* ((phase-nbr (york-db-field phase "PhaseNbr"))
@@ -317,12 +319,12 @@ WHERE ra.RequestNbr='%s' ORDER BY ra.ResourceKey, ra.AllocationDateTime"
 									" %BillableHours(Billable Hours) %clocksum(Actual)\n"
 									":TypeKey: 2\n"
 									":END:\n\n"
-						(format "#+name: %s\n" table-id)
-						      "#+HTML: <details><summary>York Format Project Plan</summary>\n"
+									(format "#+HTML: <details><summary>Phase %s - %s</summary>\n" phase-nbr phase-description)
+									(format "#+name: %s\n" table-id)
 									"#+begin: columnview :skip-empty-rows t\n"
 									(format "#+caption: Phase %s - %s\n" phase-nbr phase-description)
-						      "#+end:\n"
-						      "#+HTML: </details>\n")
+									"#+end:\n"
+									"#+HTML: </details>\n")
 					(york--insert-totals table-id 4 rate)
 					;; Its tasks.
 					(dolist (task (seq-filter (lambda (row)
