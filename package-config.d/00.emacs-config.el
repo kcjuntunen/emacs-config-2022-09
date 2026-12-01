@@ -153,5 +153,39 @@
 ;; isn't marked safe, so Emacs asks before applying any of the settings.
 (put 'evil-shift-width 'safe-local-variable #'integerp)
 
+(defun kc/update-location ()
+  "Asynchronously set `calendar-latitude' and `calendar-longitude'."
+  (interactive)
+  (let* ((cli (executable-find "CoreLocationCLI"))
+         (ip-cmd "curl -sf --max-time 5 https://ipinfo.io/loc | tr ',' ' '")
+         (cmd (if cli
+                  (format "%s --format '%%latitude %%longitude' 2>/dev/null || %s"
+                          (shell-quote-argument cli) ip-cmd)
+                ip-cmd))
+         (buf (generate-new-buffer " *location*")))
+    (make-process
+     :name "location"
+     :buffer buf
+     :command (list "sh" "-c" cmd)
+     :sentinel
+     (lambda (proc _event)
+       (when (memq (process-status proc) '(exit signal))
+         (let* ((out (string-trim
+                      (with-current-buffer (process-buffer proc)
+                        (buffer-string))))
+                (parts (split-string out)))
+           (if (and (= (length parts) 2)
+                    (string-match-p "\\`-?[0-9.]+\\'" (car parts))
+                    (string-match-p "\\`-?[0-9.]+\\'" (cadr parts)))
+               (progn
+                 (setq calendar-latitude (string-to-number (car parts))
+                       calendar-longitude (string-to-number (cadr parts)))
+                 (message "Location: %.4f, %.4f"
+                          calendar-latitude calendar-longitude))
+             (message "Could not determine location (got: %S)" out))
+           (kill-buffer (process-buffer proc))))))))
+
+(kc/update-location)
+
 (provide 'emacs-config)
 ;;; emacs-config.el ends here
