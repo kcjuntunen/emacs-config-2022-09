@@ -167,8 +167,8 @@
 
 (defun kc/maybe-nerd-icons-dired ()
 	(let ((want (and (display-graphic-p)
-								(kc/vpn-active-p)
-								(not (kc/network-dir-p default-directory))
+								(not (and (kc/network-dir-p default-directory)
+											 (kc/vpn-active-p)))
 								(< (save-restriction (widen)
 										 (count-lines (point-min) (point-max)))
 									1000))))
