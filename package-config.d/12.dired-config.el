@@ -166,11 +166,14 @@
                   kc/network-drives))))      ; mapped drives
 
 (defun kc/maybe-nerd-icons-dired ()
-	(when (and (display-graphic-p)
-					(kc/vpn-active-p)
-					(not (kc/network-dir-p default-directory))
-					(< (length (directory-files default-directory nil nil t 1001)) 1001))
-		(nerd-icons-dired-mode 1)))
+	(let ((want (and (display-graphic-p)
+								(kc/vpn-active-p)
+								(not (kc/network-dir-p default-directory))
+								(< (save-restriction (widen)
+										 (count-lines (point-min) (point-max)))
+									1000))))
+		(unless (eq want (bound-and-true-p nerd-icons-dired-mode))
+			(nerd-icons-dired-mode (if want 1 -1)))))
 
 (use-package nerd-icons
   :ensure t)
@@ -178,7 +181,6 @@
 (use-package nerd-icons-dired
 	:vc (:url "https://github.com/rainstormstudio/nerd-icons-dired" :rev :newest)
 	:ensure t
-	:hook (dired-mode . kc/maybe-nerd-icons-dired)
 	:config
 	(let ((nerd-font (if (eq system-type 'windows-nt) "Monaspace Radon NF Medium" "JetBrainsMono Nerd Font")))
 		(setq nerd-icons-font-family nerd-font)
@@ -187,6 +189,7 @@
 		(set-fontset-font t '(#xf0000 . #xfffff) nerd-font)
 
 		;; Windows: keep font caches instead of compacting them (big help there)
-		(setq inhibit-compacting-font-caches t)))
+		(setq inhibit-compacting-font-caches t))
+	(add-hook 'dired-after-readin-hook #'kc/maybe-nerd-icons-dired))
 
 (provide 'dired-config)
