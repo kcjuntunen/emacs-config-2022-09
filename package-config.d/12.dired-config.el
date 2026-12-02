@@ -134,10 +134,18 @@
 				(setf (alist-get re dired-compress-file-suffixes nil nil #'equal)
 							(list "" unpack))))))
 
-(defvar my/network-drives nil
+(defun kc/vpn-active-p ()
+	"Return non-nil if VPN-looking interface has IPV4 address."
+	(seq-some (lambda (iface)
+							(string-match-p
+								(rx bos (or "tun" "tap" "wg" "ppp" "utun" "ipsec" "cscotun" "gpd" "ifx"))
+								(car iface)))
+		(network-interface-list nil 'ipv4)))
+
+(defvar kc/network-drives nil
   "Drive letters that are network mounts, e.g. (\"Z:\" \"Y:\").")
 
-(defun my/detect-network-drives ()
+(defun kc/detect-network-drives ()
   "Return mapped network drive letters from `net use`."
   (when (eq system-type 'windows-nt)
     (with-temp-buffer
@@ -148,20 +156,21 @@
           (push (upcase (match-string 1)) drives))
         drives))))
 
-(setq my/network-drives (my/detect-network-drives))
+(setq kc/network-drives (kc/detect-network-drives))
 
-(defun my/network-dir-p (dir)
+(defun kc/network-dir-p (dir)
   (let ((dir (expand-file-name dir)))
     (or (file-remote-p dir)                  ; TRAMP
         (string-prefix-p "//" dir)           ; UNC
         (seq-some (lambda (d) (string-prefix-p d dir t))
-                  my/network-drives))))      ; mapped drives
+                  kc/network-drives))))      ; mapped drives
 
-(defun my/maybe-nerd-icons-dired ()
-  (when (and (display-graphic-p)
-             (not (my/network-dir-p default-directory))
-             (< (length (directory-files default-directory nil nil t 1001)) 1001))
-    (nerd-icons-dired-mode 1)))
+(defun kc/maybe-nerd-icons-dired ()
+	(when (and (display-graphic-p)
+					(kc/vpn-active-p)
+					(not (kc/network-dir-p default-directory))
+					(< (length (directory-files default-directory nil nil t 1001)) 1001))
+		(nerd-icons-dired-mode 1)))
 
 (use-package nerd-icons
   :ensure t)
@@ -169,7 +178,7 @@
 (use-package nerd-icons-dired
 	:vc (:url "https://github.com/rainstormstudio/nerd-icons-dired" :rev :newest)
 	:ensure t
-	:hook (dired-mode . my/maybe-nerd-icons-dired)
+	:hook (dired-mode . kc/maybe-nerd-icons-dired)
 	:config
 	(let ((nerd-font (if (eq system-type 'windows-nt) "Monaspace Radon NF Medium" "JetBrainsMono Nerd Font")))
 		(setq nerd-icons-font-family nerd-font)
