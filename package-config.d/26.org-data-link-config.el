@@ -15,11 +15,15 @@
 ;; - `C-c C-o' opens the decoded copy.
 ;; Decoded copies are cached in `kc/org-data-link-directory', named by a
 ;; hash of the link, so the .org file stays self-contained.
+;;
+;; Pasting a clipboard image with `yank-media' (C-c C-x y) also embeds it
+;; as a data: link, in place of Org's own handler, which attaches a file.
 
 ;;; Code:
 
 (declare-function org-link-set-parameters "ol" (type &rest parameters))
 (declare-function org-link-preview-file "ol" (ov path link))
+(declare-function org-link-preview-region "ol" (&optional include-linked refresh beg end))
 (declare-function org-export-derived-backend-p "ox" (backend &rest backends))
 (declare-function url-unhex-string "url-util" (str &optional allow-newlines))
 
@@ -82,6 +86,29 @@ The `:preview' function for data: links."
 	"Open a decoded copy of the image in the data: link PATH."
 	(find-file (or (kc/org-data-link-file path)
 								 (user-error "Not an image data: link"))))
+
+(defun kc/org-yank-image-as-data (mimetype data)
+	"Insert the clipboard image DATA, of type MIMETYPE, as a data: link.
+A `yank-media' handler.  The link is labelled with the image's actual
+format, and is previewed in a graphical frame."
+	(let* ((bytes (if (multibyte-string-p data)
+										(encode-coding-string data 'emacs-internal)
+									data))
+				 (mime (pcase (image-type-from-data bytes)
+								 ('nil (symbol-name mimetype))
+								 ('svg "image/svg+xml")
+								 (type (format "image/%s" type))))
+				 (start (point)))
+		(insert "[[data:" mime ";base64," (base64-encode-string bytes t) "]]")
+		(when (display-graphic-p)
+			(org-link-preview-region nil nil start (point)))))
+
+(defun kc/org-register-yank-image-as-data ()
+	"Let `yank-media' paste images into this Org buffer as data: links."
+	(when (fboundp 'yank-media-handler)
+		(yank-media-handler "image/.*" #'kc/org-yank-image-as-data)))
+
+(add-hook 'org-mode-hook #'kc/org-register-yank-image-as-data)
 
 (with-eval-after-load 'ol
 	(org-link-set-parameters "data"
