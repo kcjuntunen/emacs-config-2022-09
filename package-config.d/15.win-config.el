@@ -35,25 +35,22 @@
 		(setq find-program "c:/\"Program Files\"/Git/usr/bin/find.exe"
 					grep-program "c:/ProgramData/chocolatey/bin/rg.exe")))
 
+;; Org's capture menu and capture buffers open full-width at the bottom of
+;; the frame, whatever windows are open: `below' split the selected window,
+;; so a narrow or short window gave a menu too small to read.  *Capture*
+;; shows while a template's prompts are answered; CAPTURE-<file> is the
+;; capture itself.
 (add-to-list 'display-buffer-alist
-             '("CAPTUR.*"
-               (display-buffer-in-direction)
-               (direction . below)))
+						 '("\\`\\*Org Select\\*\\'"
+							 (display-buffer-in-direction)
+							 (direction . bottom)
+							 (window-height . fit-window-to-buffer)))
 
 (add-to-list 'display-buffer-alist
-             '("\\*Capture\\*"
-               (display-buffer-in-direction)
-               (direction . below)))
-
-(add-to-list 'display-buffer-alist
-             '("\\*Org Select\\*"
-               (display-buffer-in-direction)
-               (direction . below)))
-
-(add-to-list 'display-buffer-alist
-             '("\\.org$"
-               (display-buffer-in-direction)
-               (direction . below)))
+						 '("\\`\\(?:CAPTURE-\\|\\*Capture\\*\\)"
+							 (display-buffer-in-direction)
+							 (direction . bottom)
+							 (window-height . 0.4)))
 
 (when (eq system-type 'windows-nt)
 	(setq explicit-shell-file-name "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
