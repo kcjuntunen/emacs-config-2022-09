@@ -158,6 +158,53 @@
 
 (setq kc/network-drives (kc/detect-network-drives))
 
+;; Windows-only; keeps the byte compiler quiet on macOS and Linux.
+(declare-function w32-shell-execute "w32fns.c")
+
+(defvar kc/dired-terminal-mac-app "Terminal"
+	"The macOS app `kc/dired-terminal' opens, as `open -a' names it.")
+
+(defvar kc/dired-terminal-linux-programs
+	'("x-terminal-emulator" "gnome-terminal" "konsole" "xfce4-terminal" "xterm")
+	"Terminals `kc/dired-terminal' tries on Linux, after $TERMINAL.")
+
+(defun kc/dired-terminal ()
+	"Open a new terminal window in the directory at point.
+On a directory line, that's the directory; anywhere else, it's the
+directory the Dired buffer is showing.  Like \\`E' (`dired-do-open')
+on a directory, but for a shell instead of a file manager.
+
+Windows opens PowerShell; macOS opens `kc/dired-terminal-mac-app';
+Linux opens $TERMINAL, or the first of `kc/dired-terminal-linux-programs'
+that's installed."
+	(interactive)
+	(let* ((file (dired-get-filename nil t))
+				 (default-directory
+					(file-name-as-directory
+					 (if (and file (file-directory-p file)) file default-directory))))
+		(when (file-remote-p default-directory)
+			(user-error "Can't open a local terminal on a remote directory"))
+		(pcase system-type
+			('windows-nt
+			 ;; ShellExecute starts the program in `default-directory', so the
+			 ;; path never has to be quoted onto a command line.
+			 (w32-shell-execute "open" "powershell.exe" "-NoLogo"))
+			('darwin
+			 ;; Given a folder, `open -a' starts the terminal app's new window there.
+			 (call-process "open" nil 0 nil "-a" kc/dired-terminal-mac-app
+										 (expand-file-name default-directory)))
+			(_
+			 ;; Terminals start their shell in the directory they're run from.
+			 (let ((term (seq-find #'executable-find
+														 (delq nil (cons (getenv "TERMINAL")
+																						 kc/dired-terminal-linux-programs)))))
+				 (unless term
+					 (user-error "No terminal found; set $TERMINAL"))
+				 (call-process term nil 0 nil))))))
+
+;; P for "prompt": a command prompt here.  It was `dired-do-print'.
+(define-key dired-mode-map (kbd "P") #'kc/dired-terminal)
+
 (defun kc/network-dir-p (dir)
   (let ((dir (expand-file-name dir)))
     (or (file-remote-p dir)                  ; TRAMP
