@@ -488,25 +488,42 @@ exists; signal a `user-error' if none does."
 				(find-file file-to-insert)))))
 
 
+(defun york--queue-copy-plan (queuekey)
+	"Return (SOURCE . DESTINATION) for copying QUEUEKEY to the workarea.
+Return nil, with a message, if the source is missing or the
+destination already exists."
+	(let ((file-to-copy (york--get-queue-path queuekey))
+				(destination (concat york-workarea queuekey ".dat")))
+		(cond
+		 ((not (file-exists-p file-to-copy))
+			(message "Couldn't find %s" file-to-copy)
+			nil)
+		 ((file-exists-p destination)
+			(message "%s already exists" destination)
+			nil)
+		 (t (cons file-to-copy destination)))))
+
+(defun york--queue-copy-prompt (plan)
+	"Return a prompt asking whether to copy PLAN, a (SOURCE . DESTINATION)."
+	(format "Really copy %s file to %s? "
+					(file-size-human-readable
+					 (file-attribute-size (file-attributes (car plan))))
+					(cdr plan)))
+
+(defun york--queue-copy (plan)
+	"Copy PLAN, a (SOURCE . DESTINATION), without asking."
+	(message "Copying %s to %s" (car plan) (cdr plan))
+	(copy-file (car plan) (cdr plan)))
+
 (defun york-copy-queue-to-workarea (queuekey)
 	"Copy payload indicated by QUEUEKEY to workarea."
 	(interactive "sQueue Key: ")
-	(let* ((file-to-copy (york--get-queue-path queuekey))
-				 (destination (concat york-workarea queuekey ".dat")))
+	(let ((plan (york--queue-copy-plan queuekey)))
 		(cond
-		 ((not (file-exists-p file-to-copy))
-			(message "Couldn't find %s" file-to-copy))
-		 ((file-exists-p destination)
-			(message "%s already exists" destination))
-		 ((not (y-or-n-p
-						(format "Really copy %s file to %s? "
-										(file-size-human-readable
-										 (file-attribute-size (file-attributes file-to-copy)))
-										destination)))
+		 ((null plan))
+		 ((not (y-or-n-p (york--queue-copy-prompt plan)))
 			(message "Not copying %s" queuekey))
-		 (t
-			(message "Copying %s to %s" file-to-copy destination)
-			(copy-file file-to-copy destination)))))
+		 (t (york--queue-copy plan)))))
 
 (defun york-insert-queue (queuekey)
 	"Insert queue contents into current buffer at point."
@@ -539,8 +556,22 @@ exists; signal a `user-error' if none does."
 	(find-file (concat york-workarea queuekey ".dat")))
 
 (defun york-copy-queues-to-workarea (queue-keys)
-	(cl-loop for queue-key in queue-keys
-					 do (york-copy-queue-to-workarea queue-key)))
+	"Copy the payloads indicated by QUEUE-KEYS to the workarea.
+Ask about each one: y or n, ! to copy it and all the rest without
+asking, q to stop, or ? for the other answers.  Queues that are
+missing, or already in the workarea, are skipped with a message."
+	(let ((remaining queue-keys))
+		(map-y-or-n-p
+		 #'york--queue-copy-prompt
+		 #'york--queue-copy
+		 ;; Find each queue only when it comes up, since finding one can be
+		 ;; slow, and skip those that can't be copied.
+		 (lambda ()
+			 (let (plan)
+				 (while (and remaining (null plan))
+					 (setq plan (york--queue-copy-plan (pop remaining))))
+				 plan))
+		 '("queue" "queues" "copy"))))
 
 (defun york-org-insert-last-screenshot ()
 	"After saving a screenshot insert it as an inline image."
