@@ -75,6 +75,14 @@
 ;; simple package config
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(defun kc/save-org-buffers--transclusion-safe-p ()
+	"Non-nil unless org-transclusion is on but its save hooks are gone.
+Live-sync removes `org-transclusion-before-save-buffer' from the
+buffer-local `before-save-hook'.  Saving then would write the
+transcluded text inline in place of its #+transclude: keyword."
+	(or (not (bound-and-true-p org-transclusion-mode))
+			(memq 'org-transclusion-before-save-buffer before-save-hook)))
+
 (defun kc/save-org-buffers ()
 	(message "Saving Org buffers @ %s" (format-time-string "%H:%M:%S"))
 	(save-some-buffers t
@@ -82,7 +90,12 @@
 											 (let* ((year (format-time-string "%Y"))
 															(searchstring (format ".*org/%s.*" year)))
 												 (and (eq major-mode 'org-mode)
-															(string-match-p searchstring buffer-file-name))))))
+															(string-match-p searchstring buffer-file-name)
+															(or (kc/save-org-buffers--transclusion-safe-p)
+																	(progn
+																		(message "Not auto-saving %s: transclusion save hooks are off (live-sync?)"
+																						 (buffer-name))
+																		nil)))))))
 
 (defun kc/fix-windows-paths-on-yank (orig-fun &rest args)
   (let* ((raw (current-kill 0 t))
