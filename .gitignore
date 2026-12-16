@@ -18,3 +18,12 @@ url/
 emojis/
 image-dired/
 *elc
+.org-id-locations
+network-security.data
+org-persist/
+projects
+request/
+tramp
+tree-sitter/
+var/
+x12-mode/
