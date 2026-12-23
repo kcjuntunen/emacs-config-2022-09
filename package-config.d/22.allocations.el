@@ -101,11 +101,18 @@ read by position in `kc/allocations--write'.")
 			(setq org-agenda-files (append org-agenda-files (list file))))))
 
 (defun kc/allocations--redo-agendas ()
-	"Rebuild every open agenda buffer, so it shows the new allocations."
+	"Rebuild every open agenda buffer, so it shows the new allocations.
+Rebuild a shown agenda in its window: when an agenda doesn't fit its
+window, `org-agenda-list' recenters it in the selected window, which
+fails if that window shows another buffer.  The error comes before the
+agenda gets its `org-redo-cmd' properties, after which \\`g' does nothing."
 	(dolist (buf (buffer-list))
-		(with-current-buffer buf
-			(when (derived-mode-p 'org-agenda-mode)
-				(org-agenda-redo)))))
+		(when (eq (buffer-local-value 'major-mode buf) 'org-agenda-mode)
+			(if-let* ((win (get-buffer-window buf)))
+					(with-selected-window win
+						(org-agenda-redo))
+				(with-current-buffer buf
+					(org-agenda-redo))))))
 
 (defun kc/allocations--duration (minutes)
 	"Format MINUTES as H:MM, the way Org writes efforts."
