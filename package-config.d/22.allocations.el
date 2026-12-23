@@ -27,8 +27,10 @@
 ;; plus one entry per request, dated with an active timestamp so it
 ;; shows on that day in the agenda.
 ;;
-;; The export runs in the background at startup and every 30 minutes;
-;; run `kc/allocations-refresh' to refresh by hand.
+;; The export first runs in the background when the first agenda is
+;; built (it needs the passphrase for authinfo.gpg), then every 30
+;; minutes; open agendas are rebuilt after each one.  Run
+;; `kc/allocations-refresh' to refresh by hand.
 ;;
 ;; The file is regenerated each time, so don't take notes in it.
 
@@ -40,6 +42,7 @@
 
 (defvar at-work)   ; defined in early-init.el
 (declare-function york-db-query-async "21.york-db")
+(declare-function org-agenda-redo "org-agenda")
 
 (defvar kc/allocations-resource-key 15
 	"Resource key (resource_master.Key1) whose allocations to export.")
@@ -96,6 +99,13 @@ read by position in `kc/allocations--write'.")
 						;; case ("C:/" vs "c:/") and still be the same file.
 						(not (seq-some (lambda (f) (file-equal-p f file)) org-agenda-files)))
 			(setq org-agenda-files (append org-agenda-files (list file))))))
+
+(defun kc/allocations--redo-agendas ()
+	"Rebuild every open agenda buffer, so it shows the new allocations."
+	(dolist (buf (buffer-list))
+		(with-current-buffer buf
+			(when (derived-mode-p 'org-agenda-mode)
+				(org-agenda-redo)))))
 
 (defun kc/allocations--duration (minutes)
 	"Format MINUTES as H:MM, the way Org writes efforts."
@@ -183,6 +193,7 @@ would hide the new allocations."
 								file)
 							(kc/allocations--revert-buffer file)
 							(kc/allocations--add-to-agenda)
+							(kc/allocations--redo-agendas)
 							(when interactive-p
 								(message "Allocations refreshed"))))
 					(lambda (output)
@@ -190,12 +201,22 @@ would hide the new allocations."
 				;; No credentials in authinfo.
 				(user-error (message "Allocations: %s" (error-message-string err)))))))
 
-(when at-work
+(defun kc/allocations--start ()
+	"Start refreshing the allocations, now and every so often.
+Run once, from the first agenda: the query needs the database password
+from authinfo.gpg, so don't ask for the passphrase until the
+allocations are wanted."
+	(remove-hook 'org-agenda-mode-hook #'kc/allocations--start)
 	(when (timerp kc/allocations--timer)
 		(cancel-timer kc/allocations--timer))
 	(setq kc/allocations--timer
-		(run-at-time 10 kc/allocations-refresh-interval
+		(run-at-time 0 kc/allocations-refresh-interval
 			#'kc/allocations-refresh)))
+
+(when at-work
+	;; Show the last export until the first refresh replaces it.
+	(kc/allocations--add-to-agenda)
+	(add-hook 'org-agenda-mode-hook #'kc/allocations--start))
 
 (provide '22.allocations)
 ;;; 22.allocations.el ends here
